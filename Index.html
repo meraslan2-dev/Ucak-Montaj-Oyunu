@@ -1,0 +1,1060 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Uçak Montaj Atölyesi — Boeing 777 &amp; Airbus A380</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #0b1120;
+      color: #f1f5f9;
+      overflow-x: hidden;
+    }
+    canvas {
+      display: block;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-slate-950 text-slate-100 p-3 sm:p-5 flex flex-col items-center">
+
+  <div class="w-full max-w-4xl flex flex-col gap-3">
+    <!-- Üst Başlık ve Model Seçici -->
+    <header class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3 sm:p-4 shadow-lg flex flex-col gap-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-sky-500/15 border border-sky-400/30 flex items-center justify-center text-sky-300 text-lg">
+            ✈️
+          </div>
+          <div>
+            <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-white leading-tight">
+              Uçak Montaj Atölyesi
+            </h1>
+            <p class="text-xs text-slate-400">
+              Modeli seç, doğru parçaları birleştir ve uçağı kaldır!
+            </p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button id="hintBtn" type="button"
+            class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 transition">
+            İpucu
+          </button>
+          <button id="resetBtn" type="button"
+            class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
+            Sıfırla
+          </button>
+          <button id="soundBtn" type="button"
+            class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-700 transition">
+            Ses: Açık
+          </button>
+        </div>
+      </div>
+
+      <!-- Uçak Modeli Seçimi -->
+      <div id="modelSelector" class="grid grid-cols-2 gap-2.5">
+        <!-- JS ile doldurulacak -->
+      </div>
+    </header>
+
+    <!-- İpucu Kutusu (İsteğe Bağlı Açılır) -->
+    <div id="hintBox" class="hidden bg-amber-950/50 border border-amber-500/30 rounded-xl px-4 py-2.5 text-xs sm:text-sm text-amber-200 flex items-start justify-between gap-3">
+      <div>
+        <span class="font-bold text-amber-300">Mühendis İpucu: </span>
+        <span id="hintText"></span>
+      </div>
+      <button id="closeHintBtn" type="button" class="text-amber-300 hover:text-white font-bold text-sm leading-none px-1">✕</button>
+    </div>
+
+    <!-- Hangar ve Pist Sahnesi -->
+    <section id="canvasContainer" class="relative w-full h-[260px] sm:h-[320px] bg-slate-900 rounded-2xl border border-slate-800 overflow-hidden shadow-xl">
+      <canvas id="hangarCanvas" class="w-full h-full"></canvas>
+
+      <!-- Durum Rozeti -->
+      <div class="absolute top-3 left-3 flex items-center gap-2 pointer-events-none">
+        <span id="stageBadge" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-950/80 border border-slate-700 text-sky-300 backdrop-blur-sm">
+          Hangar • Montaj Aşaması
+        </span>
+        <span id="progressBadge" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-950/80 border border-slate-700 text-slate-300 backdrop-blur-sm">
+          0 / 5 Parça
+        </span>
+      </div>
+
+      <!-- Uçuş Sonucu Bildirimi -->
+      <div id="resultBanner" class="hidden absolute bottom-3 left-3 right-3 sm:left-auto sm:right-3 sm:max-w-md rounded-xl p-3 backdrop-blur-md border shadow-2xl transition-all">
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <h2 id="resultTitle" class="text-sm font-extrabold"></h2>
+            <p id="resultDesc" class="text-xs mt-0.5 leading-relaxed"></p>
+          </div>
+          <button id="closeResultBtn" type="button" class="text-xs font-bold opacity-75 hover:opacity-100 px-1.5 py-0.5">✕</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Parça Seçim Paneli -->
+    <section class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3 sm:p-4 shadow-lg flex flex-col gap-3">
+      <!-- Kategori Sekmeleri -->
+      <div id="categoryTabs" class="flex flex-wrap gap-1.5">
+        <!-- JS ile doldurulacak -->
+      </div>
+
+      <!-- Seçili Kategorideki Parça Kartları -->
+      <div id="partOptionsGrid" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+        <!-- JS ile doldurulacak -->
+      </div>
+
+      <!-- Alt Aksiyon Çubuğu -->
+      <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-800/80">
+        <div id="assemblySummary" class="text-xs text-slate-400">
+          Tüm parçaları seçtikten sonra uçuş testini başlat.
+        </div>
+        <button id="testFlightBtn" type="button" disabled
+          class="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 disabled:bg-slate-800 disabled:text-slate-500 disabled:cursor-not-allowed text-slate-950 font-extrabold text-sm shadow-lg shadow-sky-500/20 disabled:shadow-none transition">
+          Uçuş Testi Yap (Kalkış)
+        </button>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    (function () {
+      // Genişletilebilir Uçak Modelleri Veritabanı (Yeni modeller kolayca eklenebilir)
+      const AIRCRAFT_MODELS = [
+        {
+          id: 'b777',
+          name: 'Boeing 777',
+          subtitle: 'Uzun Menzilli Çift Motorlu Geniş Gövde',
+          accent: '#38bdf8',
+          hint: 'Boeing 777 tek katlı geniş bir gövdeye, kanat altında 2 dev motora, geriye eğimli (raked) kanat uçlarına, standart dikey kuyruğa ve çift 6\'lı ana iniş takımına sahiptir.',
+          correctParts: {
+            fuselage: 'single_wide',
+            wings: 'raked_wing',
+            engines: 'twin_ge90',
+            tail: 'standard_tail',
+            gear: 'dual_six'
+          }
+        },
+        {
+          id: 'a380',
+          name: 'Airbus A380',
+          subtitle: 'Tam Boy Çift Katlı Süper Jumbo',
+          accent: '#a855f7',
+          hint: 'Airbus A380 baştan sona çift katlı devasa bir gövdeye, 4 adet motora, ok ucu şeklinde kanatçıklara (wingtip fence), çok yüksek bir kuyruğa ve 20 tekerlekli ağır iniş takımına sahiptir.',
+          correctParts: {
+            fuselage: 'double_deck',
+            wings: 'fence_wing',
+            engines: 'quad_trent',
+            tail: 'tall_jumbo_tail',
+            gear: 'heavy_twenty'
+          }
+        }
+      ];
+
+      // Parça Kategorileri ve Seçenekler
+      const PART_CATEGORIES = [
+        {
+          id: 'fuselage',
+          label: '1. Gövde',
+          options: [
+            {
+              id: 'single_wide',
+              name: 'Tek Katlı Geniş Gövde',
+              desc: 'Uzun, aerodinamik tek katlı yolcu kabini.',
+              badge: 'Tek Kat'
+            },
+            {
+              id: 'double_deck',
+              name: 'Tam Boy Çift Katlı Gövde',
+              desc: 'Burundan kuyruğa uzanan iki katlı dev gövde.',
+              badge: 'Çift Kat'
+            },
+            {
+              id: 'narrow_body',
+              name: 'Dar Gövde (Kısa Menzil)',
+              desc: 'Tek koridorlu küçük bölgesel yolcu gövdesi.',
+              badge: 'Dar Gövde'
+            }
+          ]
+        },
+        {
+          id: 'wings',
+          label: '2. Kanatlar',
+          options: [
+            {
+              id: 'raked_wing',
+              name: 'Eğimli Kanat Ucu (Raked)',
+              desc: 'Uçlara doğru geriye kıvrılan uzun verimli kanat.',
+              badge: 'Raked Tip'
+            },
+            {
+              id: 'fence_wing',
+              name: 'Kanatçıklı Geniş Kanat',
+              desc: 'Uçlarında yukarı-aşağı uzanan ok başlı wingtip fence.',
+              badge: 'Wingtip Fence'
+            },
+            {
+              id: 'straight_prop',
+              name: 'Düz Küçük Kanat',
+              desc: 'Yüksek hız taşımayan kısa ve düz kanat profili.',
+              badge: 'Kısa Kanat'
+            }
+          ]
+        },
+        {
+          id: 'engines',
+          label: '3. Motorlar',
+          options: [
+            {
+              id: 'twin_ge90',
+              name: '2x Dev Turbofan Motor',
+              desc: 'Kanat başına 1 adet yüksek itişli dev motor.',
+              badge: '2 Motor'
+            },
+            {
+              id: 'quad_trent',
+              name: '4x Turbofan Motor',
+              desc: 'Her kanatta 2 adet olmak üzere toplam 4 motor.',
+              badge: '4 Motor'
+            },
+            {
+              id: 'tri_jet',
+              name: '3x Kuyruk-Kanat Motor',
+              desc: 'İkisi kanatta, biri kuyrukta 3 motorlu eski düzen.',
+              badge: '3 Motor'
+            }
+          ]
+        },
+        {
+          id: 'tail',
+          label: '4. Kuyruk',
+          options: [
+            {
+              id: 'standard_tail',
+              name: 'Klasik Geniş Kuyruk',
+              desc: 'Tek katlı geniş gövdeyle dengeli klasik stabilize.',
+              badge: 'Standart'
+            },
+            {
+              id: 'tall_jumbo_tail',
+              name: 'Yüksek Süper Jumbo Kuyruk',
+              desc: 'Çift katlı dev gövdeyi dengeleyen ekstra yüksek kuyruk.',
+              badge: 'Yüksek Kuyruk'
+            },
+            {
+              id: 't_tail',
+              name: 'T-Tipi Kuyruk',
+              desc: 'Yatay dengeleyicisi en tepede yer alan T-kuyruk.',
+              badge: 'T-Kuyruk'
+            }
+          ]
+        },
+        {
+          id: 'gear',
+          label: '5. İniş Takımı',
+          options: [
+            {
+              id: 'dual_six',
+              name: 'Çift 6 Tekerlekli Boji',
+              desc: 'Ana kanat altında iki adet 6 tekerlekli güçlü takım.',
+              badge: '14 Tekerlek'
+            },
+            {
+              id: 'heavy_twenty',
+              name: '20 Tekerlekli Ağır Takım',
+              desc: 'Süper jumbo ağırlığını taşıyan çoklu gövde ve kanat bojisi.',
+              badge: '20 Tekerlek'
+            },
+            {
+              id: 'light_skid',
+              name: 'Hafif Tek Tekerlek',
+              desc: 'Küçük eğitim uçaklarına uygun hafif iniş takımı.',
+              badge: 'Hafif Tip'
+            }
+          ]
+        }
+      ];
+
+      const STORAGE_KEY = 'ucak_montaj_completed_v1';
+
+      function loadCompleted() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          return raw ? JSON.parse(raw) : {};
+        } catch (e) {
+          return {};
+        }
+      }
+
+      function saveCompleted(data) {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+        } catch (e) {}
+      }
+
+      // Ses Sentezleyici (Web Audio API)
+      let audioCtx = null;
+      let soundEnabled = true;
+
+      function initAudio() {
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) audioCtx = new AC();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(() => {});
+        }
+      }
+
+      function playSound(type) {
+        if (!soundEnabled || !audioCtx) return;
+        try {
+          const now = audioCtx.currentTime;
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+
+          if (type === 'snap') {
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(520, now);
+            osc.frequency.exponentialRampToValueAtTime(780, now + 0.06);
+            gain.gain.setValueAtTime(0.08, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+            osc.start(now);
+            osc.stop(now + 0.08);
+          } else if (type === 'takeoff') {
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(110, now);
+            osc.frequency.exponentialRampToValueAtTime(420, now + 0.7);
+            gain.gain.setValueAtTime(0.1, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.8);
+            osc.start(now);
+            osc.stop(now + 0.82);
+          } else if (type === 'success') {
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(523.25, now);
+            osc.frequency.setValueAtTime(659.25, now + 0.12);
+            osc.frequency.setValueAtTime(783.99, now + 0.24);
+            gain.gain.setValueAtTime(0.11, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+            osc.start(now);
+            osc.stop(now + 0.46);
+          } else if (type === 'fail') {
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(160, now);
+            osc.frequency.linearRampToValueAtTime(75, now + 0.35);
+            gain.gain.setValueAtTime(0.11, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
+            osc.start(now);
+            osc.stop(now + 0.4);
+          }
+        } catch (e) {}
+      }
+
+      // Uygulama Durumu
+      const state = {
+        selectedModelId: AIRCRAFT_MODELS[0].id,
+        activeCategory: PART_CATEGORIES[0].id,
+        selections: {
+          fuselage: null,
+          wings: null,
+          engines: null,
+          tail: null,
+          gear: null
+        },
+        completedModels: loadCompleted(),
+        flightPhase: 'hangar', // 'hangar' | 'testing_success' | 'testing_fail' | 'flown' | 'failed'
+        animTime: 0,
+        planeOffsetX: 0,
+        planeOffsetY: 0,
+        planeAngle: 0,
+        shakeOffset: 0,
+        smokeParticles: [],
+        clouds: []
+      };
+
+      // DOM Öğeleri
+      const canvas = document.getElementById('hangarCanvas');
+      const ctx = canvas.getContext('2d');
+      const canvasContainer = document.getElementById('canvasContainer');
+      const modelSelector = document.getElementById('modelSelector');
+      const categoryTabs = document.getElementById('categoryTabs');
+      const partOptionsGrid = document.getElementById('partOptionsGrid');
+      const testFlightBtn = document.getElementById('testFlightBtn');
+      const resetBtn = document.getElementById('resetBtn');
+      const soundBtn = document.getElementById('soundBtn');
+      const hintBtn = document.getElementById('hintBtn');
+      const hintBox = document.getElementById('hintBox');
+      const hintText = document.getElementById('hintText');
+      const closeHintBtn = document.getElementById('closeHintBtn');
+      const stageBadge = document.getElementById('stageBadge');
+      const progressBadge = document.getElementById('progressBadge');
+      const assemblySummary = document.getElementById('assemblySummary');
+      const resultBanner = document.getElementById('resultBanner');
+      const resultTitle = document.getElementById('resultTitle');
+      const resultDesc = document.getElementById('resultDesc');
+      const closeResultBtn = document.getElementById('closeResultBtn');
+
+      let width = 700;
+      let height = 300;
+      let rafId = null;
+      let lastTime = 0;
+
+      function getActiveModel() {
+        return AIRCRAFT_MODELS.find(m => m.id === state.selectedModelId);
+      }
+
+      function initClouds() {
+        state.clouds = [];
+        for (let i = 0; i < 6; i++) {
+          state.clouds.push({
+            x: Math.random() * width,
+            y: 25 + Math.random() * (height * 0.45),
+            w: 55 + Math.random() * 55,
+            speed: 18 + Math.random() * 24
+          });
+        }
+      }
+
+      function resizeCanvas() {
+        const rect = canvasContainer.getBoundingClientRect();
+        width = Math.max(280, Math.floor(rect.width));
+        height = Math.max(220, Math.floor(rect.height));
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = width * dpr;
+        canvas.height = height * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        if (state.clouds.length === 0) initClouds();
+        renderCanvas();
+      }
+
+      function resetAssembly(keepModel) {
+        if (!keepModel) {
+          state.selectedModelId = AIRCRAFT_MODELS[0].id;
+        }
+        state.selections = {
+          fuselage: null,
+          wings: null,
+          engines: null,
+          tail: null,
+          gear: null
+        };
+        state.flightPhase = 'hangar';
+        state.animTime = 0;
+        state.planeOffsetX = 0;
+        state.planeOffsetY = 0;
+        state.planeAngle = 0;
+        state.shakeOffset = 0;
+        state.smokeParticles = [];
+        resultBanner.classList.add('hidden');
+        renderUI();
+      }
+
+      function selectModel(modelId) {
+        if (state.selectedModelId === modelId) return;
+        initAudio();
+        playSound('snap');
+        state.selectedModelId = modelId;
+        resetAssembly(true);
+        if (!hintBox.classList.contains('hidden')) {
+          hintText.textContent = getActiveModel().hint;
+        }
+      }
+
+      function selectPart(categoryId, optionId) {
+        if (state.flightPhase === 'testing_success' || state.flightPhase === 'testing_fail') return;
+        initAudio();
+        playSound('snap');
+        state.selections[categoryId] = optionId;
+        if (state.flightPhase === 'flown' || state.flightPhase === 'failed') {
+          state.flightPhase = 'hangar';
+          state.planeOffsetX = 0;
+          state.planeOffsetY = 0;
+          state.planeAngle = 0;
+          state.smokeParticles = [];
+          resultBanner.classList.add('hidden');
+        }
+        renderUI();
+      }
+
+      function getSelectedCount() {
+        return Object.values(state.selections).filter(Boolean).length;
+      }
+
+      function validateAssembly() {
+        const model = getActiveModel();
+        const mismatches = [];
+        for (const cat of PART_CATEGORIES) {
+          const chosen = state.selections[cat.id];
+          const expected = model.correctParts[cat.id];
+          if (chosen !== expected) {
+            const chosenObj = cat.options.find(o => o.id === chosen);
+            const expectedObj = cat.options.find(o => o.id === expected);
+            mismatches.push({
+              category: cat.label.replace(/^\d+\.\s*/, ''),
+              chosenName: chosenObj ? chosenObj.name : 'Seçilmedi',
+              expectedName: expectedObj ? expectedObj.name : ''
+            });
+          }
+        }
+        return mismatches;
+      }
+
+      function startFlightTest() {
+        if (getSelectedCount() < PART_CATEGORIES.length) return;
+        initAudio();
+        resultBanner.classList.add('hidden');
+        state.animTime = 0;
+        state.planeOffsetX = 0;
+        state.planeOffsetY = 0;
+        state.planeAngle = 0;
+        state.smokeParticles = [];
+
+        const mismatches = validateAssembly();
+        if (mismatches.length === 0) {
+          state.flightPhase = 'testing_success';
+          playSound('takeoff');
+        } else {
+          state.flightPhase = 'testing_fail';
+          playSound('fail');
+        }
+        renderUI();
+      }
+
+      function showResult(isSuccess, mismatches) {
+        const model = getActiveModel();
+        resultBanner.classList.remove('hidden', 'bg-emerald-950/90', 'border-emerald-500/40', 'text-emerald-100', 'bg-rose-950/90', 'border-rose-500/40', 'text-rose-100');
+
+        if (isSuccess) {
+          resultBanner.classList.add('bg-emerald-950/90', 'border-emerald-500/40', 'text-emerald-100');
+          resultTitle.textContent = `${model.name} Başarıyla Havalandı!`;
+          resultDesc.textContent = 'Tüm parçalar modelle birebir uyumlu. Uçak pistten güvenle kalkış yaptı.';
+          state.completedModels[model.id] = true;
+          saveCompleted(state.completedModels);
+          playSound('success');
+        } else {
+          resultBanner.classList.add('bg-rose-950/90', 'border-rose-500/40', 'text-rose-100');
+          resultTitle.textContent = `${model.name} Kalkış Yapamadı!`;
+          const wrongList = mismatches.map(m => m.category).join(', ');
+          resultDesc.textContent = `Uyumsuz parça(lar): ${wrongList}. Doğru parçaları seçip tekrar dene.`;
+        }
+        renderUI();
+      }
+
+      function renderUI() {
+        const activeModel = getActiveModel();
+        const selectedCount = getSelectedCount();
+        const isTesting = state.flightPhase === 'testing_success' || state.flightPhase === 'testing_fail';
+
+        // Modeller
+        modelSelector.innerHTML = '';
+        for (const model of AIRCRAFT_MODELS) {
+          const isActive = model.id === state.selectedModelId;
+          const isDone = Boolean(state.completedModels[model.id]);
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.disabled = isTesting;
+          btn.className = `text-left p-2.5 sm:p-3 rounded-xl border transition flex items-center justify-between gap-2 ${
+            isActive
+              ? 'bg-sky-500/15 border-sky-400/60 shadow-md shadow-sky-500/10'
+              : 'bg-slate-800/60 border-slate-700/80 hover:bg-slate-800'
+          } disabled:opacity-50`;
+          btn.innerHTML = `
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5">
+                <span class="font-extrabold text-sm sm:text-base text-white truncate">${model.name}</span>
+                ${isDone ? '<span class="px-1.5 py-0.5 text-[10px] font-bold rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">✓ Uçtu</span>' : ''}
+              </div>
+              <span class="block text-[11px] text-slate-400 truncate mt-0.5">${model.subtitle}</span>
+            </div>
+          `;
+          btn.addEventListener('click', () => selectModel(model.id));
+          modelSelector.appendChild(btn);
+        }
+
+        // Kategori Sekmeleri
+        categoryTabs.innerHTML = '';
+        for (const cat of PART_CATEGORIES) {
+          const isActive = cat.id === state.activeCategory;
+          const hasSelection = Boolean(state.selections[cat.id]);
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `px-3 py-1.5 rounded-lg text-xs font-semibold border transition flex items-center gap-1.5 ${
+            isActive
+              ? 'bg-sky-500 text-slate-950 border-sky-400 font-bold'
+              : 'bg-slate-800/80 text-slate-300 border-slate-700 hover:bg-slate-700'
+          }`;
+          btn.innerHTML = `
+            <span>${cat.label}</span>
+            ${hasSelection ? `<span class="w-2 h-2 rounded-full ${isActive ? 'bg-slate-950' : 'bg-emerald-400'}"></span>` : ''}
+          `;
+          btn.addEventListener('click', () => {
+            state.activeCategory = cat.id;
+            renderUI();
+          });
+          categoryTabs.appendChild(btn);
+        }
+
+        // Parça Kartları
+        const currentCat = PART_CATEGORIES.find(c => c.id === state.activeCategory);
+        partOptionsGrid.innerHTML = '';
+        for (const opt of currentCat.options) {
+          const isSelected = state.selections[currentCat.id] === opt.id;
+          const card = document.createElement('button');
+          card.type = 'button';
+          card.disabled = isTesting;
+          card.className = `text-left p-3 rounded-xl border transition flex flex-col justify-between gap-1.5 ${
+            isSelected
+              ? 'bg-sky-500/20 border-sky-400 text-white shadow-md shadow-sky-500/10'
+              : 'bg-slate-800/50 border-slate-700/80 hover:bg-slate-800 text-slate-200'
+          } disabled:opacity-50`;
+          card.innerHTML = `
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-bold text-xs sm:text-sm">${opt.name}</span>
+              <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold ${
+                isSelected ? 'bg-sky-400 text-slate-950' : 'bg-slate-700 text-slate-300'
+              }">${opt.badge}</span>
+            </div>
+            <p class="text-[11px] text-slate-400 leading-snug">${opt.desc}</p>
+          `;
+          card.addEventListener('click', () => selectPart(currentCat.id, opt.id));
+          partOptionsGrid.appendChild(card);
+        }
+
+        // Durum Rozetleri ve Buton
+        progressBadge.textContent = `${selectedCount} / ${PART_CATEGORIES.length} Parça`;
+        if (state.flightPhase === 'hangar') {
+          stageBadge.textContent = `${activeModel.name} • Hangar Montajı`;
+        } else if (state.flightPhase === 'testing_success' || state.flightPhase === 'flown') {
+          stageBadge.textContent = `${activeModel.name} • Uçuş Testi`;
+        } else {
+          stageBadge.textContent = `${activeModel.name} • Pist Denemesi`;
+        }
+
+        testFlightBtn.disabled = isTesting || selectedCount < PART_CATEGORIES.length;
+        if (selectedCount < PART_CATEGORIES.length) {
+          assemblySummary.textContent = `Uçuş testi için ${PART_CATEGORIES.length - selectedCount} parça daha seçmelisin.`;
+        } else {
+          assemblySummary.textContent = `${activeModel.name} montajı tamamlandı. Kalkışa hazır!`;
+        }
+      }
+
+      // Uçak Çizim Motoru
+      function drawBackground() {
+        const isFlight = state.flightPhase === 'testing_success' || state.flightPhase === 'testing_fail' || state.flightPhase === 'flown' || state.flightPhase === 'failed';
+
+        if (!isFlight) {
+          // Hangar Blueprint Arka Planı
+          ctx.fillStyle = '#0f172a';
+          ctx.fillRect(0, 0, width, height);
+
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.08)';
+          ctx.lineWidth = 1;
+          const step = 28;
+          for (let x = 0; x < width; x += step) {
+            ctx.beginPath();
+            ctx.moveTo(x, 0);
+            ctx.lineTo(x, height);
+            ctx.stroke();
+          }
+          for (let y = 0; y < height; y += step) {
+            ctx.beginPath();
+            ctx.moveTo(0, y);
+            ctx.lineTo(width, y);
+            ctx.stroke();
+          }
+
+          // Hangar Zemini
+          ctx.fillStyle = '#1e293b';
+          ctx.fillRect(0, height - 48, width, 48);
+          ctx.strokeStyle = '#334155';
+          ctx.beginPath();
+          ctx.moveTo(0, height - 48);
+          ctx.lineTo(width, height - 48);
+          ctx.stroke();
+        } else {
+          // Gökyüzü ve Pist
+          const grad = ctx.createLinearGradient(0, 0, 0, height);
+          grad.addColorStop(0, '#0284c7');
+          grad.addColorStop(0.75, '#7dd3fc');
+          grad.addColorStop(1, '#bae6fd');
+          ctx.fillStyle = grad;
+          ctx.fillRect(0, 0, width, height);
+
+          // Bulutlar
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.78)';
+          for (const c of state.clouds) {
+            ctx.beginPath();
+            ctx.arc(c.x, c.y, c.w * 0.25, 0, Math.PI * 2);
+            ctx.arc(c.x + c.w * 0.22, c.y - 8, c.w * 0.3, 0, Math.PI * 2);
+            ctx.arc(c.x + c.w * 0.48, c.y, c.w * 0.24, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          // Pist
+          ctx.fillStyle = '#334155';
+          ctx.fillRect(0, height - 48, width, 48);
+          ctx.fillStyle = '#f8fafc';
+          for (let x = 15; x < width; x += 50) {
+            ctx.fillRect(x, height - 26, 26, 4);
+          }
+        }
+      }
+
+      function drawAircraft(cx, cy, scale) {
+        const s = state.selections;
+        ctx.save();
+        ctx.translate(cx + state.planeOffsetX + state.shakeOffset, cy + state.planeOffsetY);
+        ctx.rotate(state.planeAngle);
+        ctx.scale(scale, scale);
+
+        const hasAny = Object.values(s).some(Boolean);
+        if (!hasAny) {
+          // Boş Siluet Rehberi
+          ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+          ctx.setLineDash([6, 5]);
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.roundRect(-130, -20, 250, 38, 18);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.fillStyle = 'rgba(148, 163, 184, 0.65)';
+          ctx.font = '600 13px Inter, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('Parçaları seçmeye başla...', 0, 4);
+          ctx.restore();
+          return;
+        }
+
+        // 1. İniş Takımı (Gövde altında)
+        if (s.gear && state.flightPhase !== 'flown') {
+          ctx.strokeStyle = '#94a3b8';
+          ctx.lineWidth = 3;
+          // Ön dikme
+          ctx.beginPath();
+          ctx.moveTo(85, 16);
+          ctx.lineTo(85, 42);
+          ctx.stroke();
+          ctx.fillStyle = '#0f172a';
+          ctx.beginPath();
+          ctx.arc(85, 44, 5, 0, Math.PI * 2);
+          ctx.fill();
+
+          if (s.gear === 'dual_six') {
+            // 777: Çift 6 tekerlekli boji (yan profilde 3'lü sıra)
+            ctx.beginPath();
+            ctx.moveTo(-10, 16);
+            ctx.lineTo(-10, 42);
+            ctx.stroke();
+            for (const wx of [-22, -10, 2]) {
+              ctx.fillStyle = '#0f172a';
+              ctx.beginPath();
+              ctx.arc(wx, 44, 5.5, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          } else if (s.gear === 'heavy_twenty') {
+            // A380: Çoklu ağır takım
+            for (const gx of [-25, 0]) {
+              ctx.beginPath();
+              ctx.moveTo(gx, 16);
+              ctx.lineTo(gx, 42);
+              ctx.stroke();
+              for (const wx of [gx - 10, gx, gx + 10]) {
+                ctx.fillStyle = '#0f172a';
+                ctx.beginPath();
+                ctx.arc(wx, 44, 5.2, 0, Math.PI * 2);
+                ctx.fill();
+              }
+            }
+          } else if (s.gear === 'light_skid') {
+            ctx.beginPath();
+            ctx.moveTo(-10, 16);
+            ctx.lineTo(-10, 40);
+            ctx.stroke();
+            ctx.fillStyle = '#0f172a';
+            ctx.beginPath();
+            ctx.arc(-10, 42, 4.5, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+
+        // 2. Kuyruk
+        if (s.tail) {
+          ctx.fillStyle = '#38bdf8';
+          ctx.beginPath();
+          if (s.tail === 'standard_tail') {
+            ctx.moveTo(-95, -10);
+            ctx.lineTo(-132, -64);
+            ctx.lineTo(-110, -64);
+            ctx.lineTo(-70, -10);
+          } else if (s.tail === 'tall_jumbo_tail') {
+            ctx.moveTo(-92, -18);
+            ctx.lineTo(-138, -86);
+            ctx.lineTo(-108, -86);
+            ctx.lineTo(-65, -18);
+          } else if (s.tail === 't_tail') {
+            ctx.moveTo(-95, -10);
+            ctx.lineTo(-125, -62);
+            ctx.lineTo(-105, -62);
+            ctx.lineTo(-75, -10);
+          }
+          ctx.closePath();
+          ctx.fill();
+
+          if (s.tail === 't_tail') {
+            ctx.fillStyle = '#0284c7';
+            ctx.fillRect(-138, -66, 38, 7);
+          }
+        }
+
+        // 3. Gövde
+        if (s.fuselage) {
+          ctx.fillStyle = '#f8fafc';
+          ctx.beginPath();
+          if (s.fuselage === 'single_wide') {
+            ctx.roundRect(-115, -18, 240, 36, 18);
+            ctx.fill();
+            // Kokpit camı
+            ctx.fillStyle = '#0f172a';
+            ctx.beginPath();
+            ctx.moveTo(100, -10);
+            ctx.lineTo(118, -3);
+            ctx.lineTo(100, -3);
+            ctx.closePath();
+            ctx.fill();
+            // Pencere şeridi
+            ctx.fillStyle = '#334155';
+            for (let x = -85; x < 90; x += 11) {
+              ctx.fillRect(x, -6, 5, 4);
+            }
+          } else if (s.fuselage === 'double_deck') {
+            ctx.roundRect(-118, -30, 248, 48, 22);
+            ctx.fill();
+            // Kokpit camı (A380 alçak burun kokpiti)
+            ctx.fillStyle = '#0f172a';
+            ctx.beginPath();
+            ctx.moveTo(105, -6);
+            ctx.lineTo(124, 1);
+            ctx.lineTo(105, 1);
+            ctx.closePath();
+            ctx.fill();
+            // Üst ve alt kat pencere şeritleri
+            ctx.fillStyle = '#334155';
+            for (let x = -88; x < 92; x += 11) {
+              ctx.fillRect(x, -18, 5, 4);
+              ctx.fillRect(x, -3, 5, 4);
+            }
+          } else if (s.fuselage === 'narrow_body') {
+            ctx.roundRect(-95, -12, 200, 24, 12);
+            ctx.fill();
+            ctx.fillStyle = '#0f172a';
+            ctx.fillRect(82, -7, 12, 5);
+            ctx.fillStyle = '#334155';
+            for (let x = -72; x < 72; x += 12) {
+              ctx.fillRect(x, -4, 4, 3);
+            }
+          }
+        }
+
+        // 4. Kanatlar
+        if (s.wings) {
+          ctx.fillStyle = '#cbd5e1';
+          ctx.beginPath();
+          if (s.wings === 'raked_wing') {
+            ctx.moveTo(22, 4);
+            ctx.lineTo(-48, 34);
+            ctx.lineTo(-65, 30);
+            ctx.lineTo(-10, 4);
+          } else if (s.wings === 'fence_wing') {
+            ctx.moveTo(25, 4);
+            ctx.lineTo(-42, 34);
+            ctx.lineTo(-58, 34);
+            ctx.lineTo(-12, 4);
+          } else {
+            ctx.moveTo(12, 4);
+            ctx.lineTo(-18, 28);
+            ctx.lineTo(-32, 28);
+            ctx.lineTo(-10, 4);
+          }
+          ctx.closePath();
+          ctx.fill();
+
+          if (s.wings === 'fence_wing') {
+            ctx.fillStyle = '#a855f7';
+            ctx.fillRect(-58, 26, 6, 14);
+          } else if (s.wings === 'raked_wing') {
+            ctx.fillStyle = '#38bdf8';
+            ctx.beginPath();
+            ctx.moveTo(-48, 34);
+            ctx.lineTo(-68, 36);
+            ctx.lineTo(-60, 28);
+            ctx.closePath();
+            ctx.fill();
+          }
+        }
+
+        // 5. Motorlar
+        if (s.engines) {
+          const drawPod = (ex, ey, ew, eh) => {
+            ctx.fillStyle = '#475569';
+            ctx.beginPath();
+            ctx.roundRect(ex, ey, ew, eh, 6);
+            ctx.fill();
+            ctx.fillStyle = '#0f172a';
+            ctx.fillRect(ex + ew - 4, ey + 2, 4, eh - 4);
+          };
+
+          if (s.engines === 'twin_ge90') {
+            drawPod(6, 14, 34, 15);
+          } else if (s.engines === 'quad_trent') {
+            drawPod(12, 14, 28, 12);
+            drawPod(-28, 22, 26, 11);
+          } else if (s.engines === 'tri_jet') {
+            drawPod(6, 14, 26, 12);
+            drawPod(-104, -36, 28, 11);
+          }
+        }
+
+        ctx.restore();
+      }
+
+      function renderCanvas() {
+        drawBackground();
+
+        // Duman parçacıkları (başarısız kalkışta)
+        for (const p of state.smokeParticles) {
+          ctx.fillStyle = `rgba(148, 163, 184, ${p.alpha})`;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        const scale = Math.min(1, width / 460);
+        const baseY = height - 48 - 46 * scale;
+        drawAircraft(width * 0.48, baseY, scale);
+      }
+
+      function update(dt) {
+        // Bulutlar hareket etsin
+        for (const c of state.clouds) {
+          c.x -= c.speed * dt;
+          if (c.x + c.w < 0) {
+            c.x = width + 40;
+            c.y = 25 + Math.random() * (height * 0.45);
+          }
+        }
+
+        // Duman parçacıkları
+        for (let i = state.smokeParticles.length - 1; i >= 0; i--) {
+          const p = state.smokeParticles[i];
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.r += 10 * dt;
+          p.alpha -= 0.75 * dt;
+          if (p.alpha <= 0) state.smokeParticles.splice(i, 1);
+        }
+
+        if (state.flightPhase === 'testing_success') {
+          state.animTime += dt;
+          if (state.animTime < 1.1) {
+            // Pistte hızlanma
+            state.planeOffsetX += 110 * dt;
+          } else if (state.animTime < 2.6) {
+            // Kalkış ve yükseliş
+            state.planeOffsetX += 170 * dt;
+            state.planeOffsetY -= 75 * dt;
+            state.planeAngle = Math.max(-0.22, state.planeAngle - 0.18 * dt);
+          } else {
+            state.flightPhase = 'flown';
+            showResult(true, []);
+          }
+        } else if (state.flightPhase === 'testing_fail') {
+          state.animTime += dt;
+          if (state.animTime < 1.3) {
+            // Sarsılma ve duman çıkarma
+            state.planeOffsetX += 38 * dt;
+            state.shakeOffset = Math.sin(state.animTime * 48) * 5;
+            if (Math.random() < 0.45) {
+              state.smokeParticles.push({
+                x: width * 0.48 + state.planeOffsetX - 20,
+                y: height - 72,
+                vx: -40 - Math.random() * 30,
+                vy: -20 - Math.random() * 25,
+                r: 5,
+                alpha: 0.75
+              });
+            }
+          } else {
+            state.shakeOffset = 0;
+            state.flightPhase = 'failed';
+            showResult(false, validateAssembly());
+          }
+        }
+      }
+
+      function loop(timestamp) {
+        const dt = Math.min(0.05, (timestamp - lastTime) / 1000 || 0.016);
+        lastTime = timestamp;
+        update(dt);
+        renderCanvas();
+        rafId = requestAnimationFrame(loop);
+      }
+
+      function startLoop() {
+        if (rafId !== null) {
+          cancelAnimationFrame(rafId);
+          rafId = null;
+        }
+        rafId = requestAnimationFrame(loop);
+      }
+
+      // Olay Dinleyicileri
+      testFlightBtn.addEventListener('click', startFlightTest);
+      resetBtn.addEventListener('click', () => {
+        initAudio();
+        playSound('snap');
+        resetAssembly(true);
+      });
+
+      soundBtn.addEventListener('click', () => {
+        initAudio();
+        soundEnabled = !soundEnabled;
+        soundBtn.textContent = soundEnabled ? 'Ses: Açık' : 'Ses: Kapalı';
+        soundBtn.classList.toggle('text-sky-300', soundEnabled);
+        soundBtn.classList.toggle('text-slate-400', !soundEnabled);
+      });
+
+      hintBtn.addEventListener('click', () => {
+        hintText.textContent = getActiveModel().hint;
+        hintBox.classList.toggle('hidden');
+      });
+
+      closeHintBtn.addEventListener('click', () => {
+        hintBox.classList.add('hidden');
+      });
+
+      closeResultBtn.addEventListener('click', () => {
+        resultBanner.classList.add('hidden');
+      });
+
+      window.addEventListener('resize', resizeCanvas);
+      window.onload = () => {
+        renderUI();
+        resizeCanvas();
+        lastTime = performance.now();
+        startLoop();
+      };
+    })();
+  </script>
+</body>
+</html>
